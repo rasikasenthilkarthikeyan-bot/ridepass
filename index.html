@@ -72,7 +72,6 @@ footer{text-align:center;padding:28px;color:#526177;font-size:12px}
       </form>
       <div class="auth-links"><button class="text-link" onclick="go('forgot')">Forgot password?</button><button class="text-link" onclick="go('register')">Create account</button></div>
       <p class="center tiny" style="margin-top:22px"><button class="text-link" onclick="go('adminLogin')">Admin login</button></p>
-      <div class="notice">Prototype demo login: passenger@example.com / pass123<br>Demo admin: admin@ridepass.com / admin123</div>
     </div>
   </section>
 
@@ -95,7 +94,12 @@ footer{text-align:center;padding:28px;color:#526177;font-size:12px}
       <div class="auth-mark" aria-hidden="true">🔐</div><h1>Forgot password?</h1><p class="sub">Enter your registered email address to reset your password.</p>
       <form id="forgotForm"><div class="field"><label for="forgotEmail">Email address</label><input id="forgotEmail" autocomplete="email" type="email" required placeholder="Enter registered email"></div><button class="btn full">Continue</button></form>
       <p class="center tiny" style="margin-top:18px"><button class="text-link" onclick="go('login')">Back to login</button></p>
-      <div class="notice">This prototype cannot send real reset emails. Supabase password reset will be connected in the cloud setup.</div>
+    </div>
+  </section>
+
+  <section id="reset" class="page">
+    <div class="auth-card"><h1>Set a new password</h1>
+      <form id="resetForm"><div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="6" autocomplete="new-password" required></div><button class="btn full">Save password</button></form>
     </div>
   </section>
 
@@ -103,7 +107,6 @@ footer{text-align:center;padding:28px;color:#526177;font-size:12px}
     <div class="auth-card"><div class="auth-mark" aria-hidden="true">🛡️</div><h1>Admin login</h1><p class="sub">Sign in to manage bus pass applications.</p>
       <form id="adminLoginForm"><div class="field"><label for="adminEmail">Email</label><input id="adminEmail" autocomplete="username" type="email" required></div><div class="field"><label for="adminPassword">Password</label><input id="adminPassword" autocomplete="current-password" type="password" required></div><button class="btn full">Login as admin</button></form>
       <p class="center tiny" style="margin-top:18px"><button class="text-link" onclick="go('login')">Back to passenger login</button></p>
-      <div class="notice">Prototype admin login: admin@ridepass.com / admin123</div>
     </div>
   </section>
 
@@ -155,22 +158,22 @@ footer{text-align:center;padding:28px;color:#526177;font-size:12px}
 <p id="live" class="sr-only" role="status"></p>
 <footer>RidePass · Public Bus Pass Management System</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const read = key => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
-const write = (key,value) => localStorage.setItem(key,JSON.stringify(value));
+const db = supabase.createClient("https://bypyebkxdrnwzyyhfxmh.supabase.co","sb_publishable_H93zvYY-zfA1V1G0_u9-Mw_iT4tClLF");
+let apps = [];
 let currentUser = null;
 let isAdmin = false;
 
 function escapeHTML(value){return String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function go(page){
-  if(!["login","register","forgot","adminLogin"].includes(page) && !currentUser){page="login";}
+  if(!["login","register","forgot","adminLogin","reset"].includes(page) && !currentUser){page="login";}
   if(page==="admin" && !isAdmin){page="adminLogin";}
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
   $(page).classList.add("active");
   document.querySelectorAll(".nav button").forEach(b=>{const on=b.dataset.page===page;b.classList.toggle("active",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");});
   closeProfile();
-  if(page==="dashboard") updateDashboard();
   if(page==="applications") renderApplications();
   if(page==="digital") renderDigitalPass();
   if(page==="status") renderStatus();
@@ -183,95 +186,96 @@ function toggleProfile(){const open=!$("profileMenu").classList.toggle("hidden")
 function closeProfile(){$("profileMenu").classList.add("hidden");$("avatarBtn").setAttribute("aria-expanded","false");}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("profileMenu").classList.contains("hidden")){closeProfile();$("avatarBtn").focus();}});
 document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap"))closeProfile();});
-function setSignedIn(user,admin=false){
+function setSignedIn(user,admin){
   currentUser=user;isAdmin=admin;
-  $("nav").classList.remove("hidden");
-  $("profileWrap").classList.remove("hidden");
+  $("nav").classList.remove("hidden");$("profileWrap").classList.remove("hidden");
   $("adminNav").classList.toggle("hidden",!admin);
-  const displayName=admin?"Administrator":user.name;
-  $("profileName").textContent=displayName;
-  $("profileEmail").textContent=user.email;
-  $("avatarBtn").textContent=(displayName.trim()[0]||"U").toUpperCase();
-  $("welcomeText").textContent="Welcome, "+displayName+"!";
-  $("passName").value=admin?"":user.name;
-  $("passPhone").value=admin?"":(user.phone||"");
-  go(admin?"admin":"dashboard");
+  const name=user.user_metadata.name||(admin?"Administrator":"Passenger");
+  $("profileName").textContent=name;$("profileEmail").textContent=user.email;
+  $("avatarBtn").textContent=(name.trim()[0]||"U").toUpperCase();
+  $("welcomeText").textContent="Welcome, "+name+"!";
+  $("passName").value=user.user_metadata.name||"";$("passPhone").value=user.user_metadata.phone||"";
 }
-function logout(){
-  currentUser=null;isAdmin=false;
-  $("nav").classList.add("hidden");
-  $("profileWrap").classList.add("hidden");
-  $("profileMenu").classList.add("hidden");
-  $("loginForm").reset();
+function fail(error){if(error)alert(error.message);return !!error;}
+async function load(){
+  const {data,error}=await db.from("applications").select("*").order("created_at",{ascending:false});
+  if(fail(error))return;
+  apps=data.map(a=>({dbId:a.id,id:"RP"+String(a.id).padStart(6,"0"),userId:a.user_id,email:a.email,name:a.name,phone:a.phone,from:a.from_place,to:a.to_place,type:a.pass_type,status:a.status,created:new Date(a.created_at).toLocaleDateString()}));
+}
+async function enter(user){
+  const {data}=await db.from("admins").select("user_id").eq("user_id",user.id).maybeSingle();
+  setSignedIn(user,!!data);await load();go(data?"admin":"dashboard");
+}
+function signedOut(){
+  currentUser=null;isAdmin=false;apps=[];
+  $("nav").classList.add("hidden");$("profileWrap").classList.add("hidden");
+  document.querySelectorAll("form").forEach(f=>f.reset());
   go("login");
 }
-function getApplications(){return read("ridepassApplications");}
-function saveApplications(items){write("ridepassApplications",items);}
-
-$("registerForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const users=read("ridepassUsers"),email=$("regEmail").value.trim().toLowerCase();
-  if(email==="passenger@example.com"||users.some(u=>u.email===email)){alert("An account with this email already exists.");return;}
-  users.push({name:$("regName").value.trim(),email,phone:$("regPhone").value.trim(),password:$("regPassword").value});
-  write("ridepassUsers",users);e.target.reset();alert("Account created. Please log in.");go("login");
+async function logout(){const {error}=await db.auth.signOut();if(!fail(error))signedOut();}
+function on(id,handler){$(id).addEventListener("submit",async e=>{e.preventDefault();const btn=e.target.querySelector("button");btn.disabled=true;try{await handler(e.target);}catch(err){alert(err.message);}finally{btn.disabled=false;}});}
+const value=id=>$(id).value.trim();
+on("registerForm",async f=>{
+  const {data,error}=await db.auth.signUp({email:value("regEmail"),password:$("regPassword").value,options:{data:{name:value("regName"),phone:value("regPhone")},emailRedirectTo:location.href.split("#")[0]}});
+  if(fail(error))return;
+  f.reset();
+  if(data.session)await enter(data.user);else{alert("Check your email to confirm your account, then log in.");go("login");}
 });
-$("loginForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const email=$("loginEmail").value.trim().toLowerCase(),password=$("loginPassword").value;
-  const demo={name:"Demo Passenger",email:"passenger@example.com",phone:"9000000000",password:"pass123"};
-  const user=[...read("ridepassUsers"),demo].find(u=>u.email===email&&u.password===password);
-  if(!user){alert("Email or password is incorrect.");return;}
-  setSignedIn(user,false);
+async function signIn(emailId,passId,adminOnly){
+  const {data,error}=await db.auth.signInWithPassword({email:value(emailId),password:$(passId).value});
+  if(fail(error))return;
+  await enter(data.user);
+  if(adminOnly&&!isAdmin)alert("This account is not an admin.");
+}
+on("loginForm",()=>signIn("loginEmail","loginPassword"));
+on("adminLoginForm",()=>signIn("adminEmail","adminPassword",true));
+on("forgotForm",async()=>{
+  const {error}=await db.auth.resetPasswordForEmail(value("forgotEmail"),{redirectTo:location.href.split("#")[0]});
+  if(!fail(error))alert("If that email is registered, a reset link has been sent.");
 });
-$("adminLoginForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  if($("adminEmail").value.trim().toLowerCase()==="admin@ridepass.com" && $("adminPassword").value==="admin123"){
-    setSignedIn({name:"Administrator",email:"admin@ridepass.com"},true);
-  }else alert("Invalid admin email or password.");
+on("resetForm",async()=>{
+  const {data,error}=await db.auth.updateUser({password:$("newPassword").value});
+  if(!fail(error)){alert("Password saved.");await enter(data.user);}
 });
-$("forgotForm").addEventListener("submit",e=>{
-  e.preventDefault();
-  const email=$("forgotEmail").value.trim().toLowerCase();
-  const user=read("ridepassUsers").find(u=>u.email===email);
-  if(user){alert("This prototype cannot send reset emails yet. Password reset will be enabled with Supabase.");}
-  else alert("No registered account was found for that email.");
+on("applyForm",async f=>{
+  if(!currentUser)return;
+  const {error}=await db.from("applications").insert({name:value("passName"),age:Number($("passAge").value),phone:value("passPhone"),from_place:value("from"),to_place:value("to"),pass_type:$("passType").value,address:value("address")});
+  if(fail(error))return;
+  f.reset();await load();alert("Your application has been submitted.");go("applications");
 });
-$("applyForm").addEventListener("submit",e=>{
-  e.preventDefault();if(!currentUser||isAdmin)return;
-  const apps=getApplications();
-  apps.push({id:"RP"+Date.now().toString().slice(-9),email:currentUser.email,name:$("passName").value.trim(),age:$("passAge").value,phone:$("passPhone").value.trim(),from:$("from").value.trim(),to:$("to").value.trim(),type:$("passType").value,address:$("address").value.trim(),status:"Pending",created:new Date().toLocaleDateString()});
-  saveApplications(apps);e.target.reset();alert("Your application has been submitted.");go("applications");
-});
-function mine(){return getApplications().filter(a=>a.email===currentUser?.email);}
+function mine(){return apps.filter(a=>a.userId===currentUser?.id);}
 function renderApplications(){
-  const apps=mine();$("myApplications").innerHTML=apps.length?apps.map(a=>`<div class="panel"><div class="panel-head"><b>${escapeHTML(a.id)}</b><span class="status ${a.status}">${a.status}</span></div><p class="muted">${escapeHTML(a.from)} → ${escapeHTML(a.to)} · ${escapeHTML(a.type)} · ${escapeHTML(a.created)}</p></div>`).join(""):'<div class="empty">You have not submitted any applications yet.</div>';
+  const list=mine();$("myApplications").innerHTML=list.length?list.map(a=>`<div class="panel"><div class="panel-head"><b>${escapeHTML(a.id)}</b><span class="status ${a.status}">${a.status}</span></div><p class="muted">${escapeHTML(a.from)} → ${escapeHTML(a.to)} · ${escapeHTML(a.type)} · ${escapeHTML(a.created)}</p></div>`).join(""):'<div class="empty">You have not submitted any applications yet.</div>';
 }
 function renderStatus(){
-  const apps=mine();$("statusList").innerHTML=apps.length?apps.map(a=>`<div class="panel"><div class="panel-head"><b>${escapeHTML(a.id)}</b><span class="status ${a.status}">${a.status}</span></div><p>${escapeHTML(a.from)} → ${escapeHTML(a.to)}</p><small class="muted">Pass type: ${escapeHTML(a.type)}</small></div>`).join(""):'<div class="empty">No application status to display yet.</div>';
+  const list=mine();$("statusList").innerHTML=list.length?list.map(a=>`<div class="panel"><div class="panel-head"><b>${escapeHTML(a.id)}</b><span class="status ${a.status}">${a.status}</span></div><p>${escapeHTML(a.from)} → ${escapeHTML(a.to)}</p><small class="muted">Pass type: ${escapeHTML(a.type)}</small></div>`).join(""):'<div class="empty">No application status to display yet.</div>';
 }
 function renderDigitalPass(){
   const approved=mine().filter(a=>a.status==="Approved");
   $("digitalPass").innerHTML=approved.length?approved.map(a=>`<div class="pass-card"><div class="pass-top"><h2><span aria-hidden="true">🚌</span> RidePass Digital Pass</h2><span class="status Approved">APPROVED</span></div><p class="pass-id">Pass ID: ${escapeHTML(a.id)}</p><div class="pass-details"><div><small>Passenger</small><b>${escapeHTML(a.name)}</b></div><div><small>Pass type</small><b>${escapeHTML(a.type)}</b></div><div><small>From</small><b>${escapeHTML(a.from)}</b></div><div><small>To</small><b>${escapeHTML(a.to)}</b></div><div><small>Phone</small><b>${escapeHTML(a.phone)}</b></div><div><small>Application ID</small><b>${escapeHTML(a.id)}</b></div></div></div>`).join(""):'<div class="empty">Your digital pass will appear here after your application is approved.</div>';
 }
-function updateDashboard(){}
 function renderAdmin(){
   if(!isAdmin){go("adminLogin");return;}
-  const apps=getApplications();
+  
   $("totalCount").textContent=apps.length;
   $("pendingCount").textContent=apps.filter(a=>a.status==="Pending").length;
   $("approvedCount").textContent=apps.filter(a=>a.status==="Approved").length;
   $("rejectedCount").textContent=apps.filter(a=>a.status==="Rejected").length;
-  $("adminRows").innerHTML=apps.length?apps.map(a=>`<tr><td>${escapeHTML(a.name)}</td><td>${escapeHTML(a.email)}</td><td>${escapeHTML(a.from)} → ${escapeHTML(a.to)}</td><td>${escapeHTML(a.type)}</td><td><span class="status ${a.status}">${a.status}</span></td><td>${a.status==="Pending"?`<button class="btn green" aria-label="Approve ${escapeHTML(a.name)}, ${a.id}" onclick="setStatus('${a.id}','Approved')">Approve</button><button class="btn red" aria-label="Reject ${escapeHTML(a.name)}, ${a.id}" onclick="setStatus('${a.id}','Rejected')">Reject</button>`:"—"}</td></tr>`).join(""):'<tr><td colspan="6" class="center">No applications received yet.</td></tr>';
+  $("adminRows").innerHTML=apps.length?apps.map(a=>`<tr><td>${escapeHTML(a.name)}</td><td>${escapeHTML(a.email)}</td><td>${escapeHTML(a.from)} → ${escapeHTML(a.to)}</td><td>${escapeHTML(a.type)}</td><td><span class="status ${a.status}">${a.status}</span></td><td>${a.status==="Pending"?`<button class="btn green" aria-label="Approve ${escapeHTML(a.name)}, ${a.id}" onclick="setStatus(${a.dbId},'Approved')">Approve</button><button class="btn red" aria-label="Reject ${escapeHTML(a.name)}, ${a.id}" onclick="setStatus(${a.dbId},'Rejected')">Reject</button>`:"—"}</td></tr>`).join(""):'<tr><td colspan="6" class="center">No applications received yet.</td></tr>';
 }
-function setStatus(id,status){
-  if(!isAdmin)return;
-  const apps=getApplications(),item=apps.find(a=>a.id===id);
-  if(item){item.status=status;saveApplications(apps);renderAdmin();$("live").textContent="Application "+id+" "+status;const h=$("admin").querySelector("h1");h.tabIndex=-1;h.focus();}
+async function setStatus(dbId,status){
+  const {data,error}=await db.from("applications").update({status}).eq("id",dbId).select();
+  if(fail(error))return;
+  if(!data.length){alert("Not updated. Check admin access.");return;}
+  await load();renderAdmin();$("live").textContent="Application "+status;
 }
-$("nav").classList.add("hidden");
-$("profileWrap").classList.add("hidden");
+let recovering=location.hash.includes("type=recovery");
 go("login");
 started=true;
+db.auth.getSession().then(({data})=>{
+  if(!data.session)return;
+  if(recovering){currentUser=data.session.user;go("reset");}else enter(data.session.user);
+});
 </script>
 </body>
 </html>
