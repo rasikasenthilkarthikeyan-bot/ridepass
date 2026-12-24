@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RidePass | Public Bus Pass System</title>
+<style>
+:root{--navy:#102b50;--blue:#1769aa;--pale:#eaf3fc;--bg:#f3f6fb;--ink:#17243b;--muted:#526177;--line:#dce4ee;--white:#fff;--green:#16834a;--red:#b83232;--amber:#a66a00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+header{height:70px;background:var(--navy);color:white;display:flex;align-items:center;justify-content:space-between;padding:0 5%;position:sticky;top:0;z-index:10;box-shadow:0 3px 14px #102b5020}
+.brand{font-size:23px;font-weight:800;letter-spacing:.2px}.brand span{color:#79c3ff}
+.header-right{display:flex;align-items:center;gap:16px}.nav{display:flex;gap:5px;align-items:center}.nav button{border:0;background:transparent;color:#eaf3fc;padding:10px 12px;border-radius:8px;font-size:14px}.nav button:hover,.nav button.active{background:#294d73}
+.profile-wrap{position:relative}.avatar{width:42px;height:42px;border:2px solid #a8d7ff;background:#e8f4ff;color:var(--navy);border-radius:50%;font-weight:800;font-size:17px;display:grid;place-items:center}.profile-menu{position:absolute;right:0;top:52px;width:225px;background:white;color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 35px #102b5030;padding:10px}.profile-name{padding:10px;border-bottom:1px solid var(--line);margin-bottom:5px}.profile-name b{display:block;font-size:14px}.profile-name small{color:var(--muted);word-break:break-all}.profile-menu button{width:100%;border:0;background:white;text-align:left;padding:11px;border-radius:8px;color:var(--red)}.profile-menu button:hover{background:#fff0f0}
+main{max-width:1120px;margin:32px auto;padding:0 20px}.page{display:none}.page.active{display:block}
+.auth-card{max-width:430px;margin:45px auto;background:white;border:1px solid var(--line);border-radius:20px;padding:32px;box-shadow:0 15px 45px #102b5012}.auth-mark{width:56px;height:56px;border-radius:16px;background:var(--pale);display:grid;place-items:center;font-size:27px;margin-bottom:18px}.auth-card h1{margin:0 0 8px;color:var(--navy);font-size:27px}.sub{color:var(--muted);line-height:1.55;margin:0 0 24px}.field{margin:14px 0}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}.field input,.field select{width:100%;padding:13px 14px;border:1px solid #cbd6e3;border-radius:9px;background:white;}.field input:focus,.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #1769aa18}
+.btn{border:0;border-radius:9px;background:var(--blue);color:white;font-weight:700;padding:12px 17px}.btn:hover{filter:brightness(.94)}.btn.full{width:100%;padding:14px}.btn.light{background:var(--pale);color:var(--navy)}.btn.red{background:var(--red)}.btn.green{background:var(--green)}.text-link{border:0;background:transparent;color:var(--blue);font-weight:700;padding:0}.auth-links{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-top:17px}.center{text-align:center}.tiny{font-size:12px;color:var(--muted);line-height:1.5}.notice{background:#fff6df;color:#795b12;border-radius:9px;padding:11px 13px;font-size:12px;line-height:1.5;margin-top:16px}
+.hero{background:linear-gradient(120deg,#102b50,#1d5c91);color:white;padding:30px;border-radius:18px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center;gap:20px}.hero h1{margin:0 0 8px;font-size:29px}.hero p{margin:0;color:#d9e9f8}.hero-icon{font-size:64px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.tile{background:white;border:1px solid var(--line);border-radius:15px;padding:21px;text-align:left;min-height:155px;box-shadow:0 5px 18px #102b5008}.tile:hover{transform:translateY(-2px);border-color:#9fc6e9}.tile-icon{width:42px;height:42px;border-radius:12px;background:var(--pale);display:grid;place-items:center;font-size:21px;margin-bottom:14px}.tile b{display:block;color:var(--navy);font-size:16px;margin-bottom:6px}.tile small{color:var(--muted);line-height:1.4}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:23px;margin:18px 0;box-shadow:0 5px 18px #102b5008}.panel h2{margin:0 0 8px;color:var(--navy)}.muted{color:var(--muted)}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.form-grid .wide{grid-column:1/-1}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.stat{background:white;border:1px solid var(--line);padding:18px;border-radius:13px}.stat small{color:var(--muted)}.stat strong{display:block;color:var(--navy);font-size:27px;margin-top:7px}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:650px;margin-top:14px}th,td{text-align:left;padding:13px;border-bottom:1px solid var(--line);font-size:13px}th{background:#f0f5fa;color:#294766}td .btn{padding:7px 10px;font-size:12px;margin:2px}
+.status{display:inline-block;padding:5px 10px;border-radius:20px;font-size:11px;font-weight:800;background:#fff1d5;color:#8a5a00}.status.Approved{background:#def5e7;color:#146c3c}.status.Rejected{background:#ffe4e4;color:#a12424}
+.pass-card{border:2px dashed #6ba7d8;border-radius:15px;background:#f7fbff;padding:22px;margin:13px 0}.pass-top{display:flex;justify-content:space-between;gap:10px;align-items:center}.pass-top h2{font-size:18px;color:var(--navy);margin:0}.pass-id{font-size:12px;color:var(--muted)}.pass-details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}.pass-details small{display:block;color:var(--muted);margin-bottom:4px}.pass-details b{font-size:14px}
+.empty{padding:24px;text-align:center;color:var(--muted);background:#f8fafc;border-radius:10px}
+footer{text-align:center;padding:28px;color:#526177;font-size:12px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}.hero-icon{font-size:48px}}
+@media(max-width:520px){header{padding:0 16px;height:64px}.brand{font-size:20px}main{padding:0 14px;margin:20px auto}.auth-card{margin:25px auto;padding:24px}.grid{grid-template-columns:1fr 1fr;gap:10px}.tile{padding:15px;min-height:145px}.hero{padding:23px}.hero h1{font-size:23px}.hero-icon{display:none}.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.pass-details{grid-template-columns:1fr 1fr}}
+:focus-visible{outline:3px solid #b35c00;outline-offset:2px}header :focus-visible{outline-color:#ffd166}
+.field input,.field select{border-color:#6b7a90}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;color:#102b50;padding:10px;border-radius:8px;z-index:20}.skip:focus{left:8px}
+.panel h1{margin:0 0 8px;color:var(--navy);font-size:24px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:850px){header{height:auto!important;min-height:64px;flex-wrap:wrap;padding-top:10px;padding-bottom:8px;position:static}.header-right{display:contents}.nav{order:3;width:100%;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.tile:hover{transform:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header>
+  <div class="brand"><span aria-hidden="true" style="color:inherit">🚌</span> Ride<span>Pass</span></div>
+  <div class="header-right">
+    <nav class="nav" id="nav" aria-label="Main">
+      <button data-page="dashboard" onclick="go('dashboard')">Dashboard</button>
+      <button data-page="apply" onclick="go('apply')">Apply Pass</button>
+      <button data-page="applications" onclick="go('applications')">My Applications</button>
+      <button data-page="digital" onclick="go('digital')">Digital Pass</button>
+      <button data-page="status" onclick="go('status')">Status</button>
+      <button data-page="admin" id="adminNav" onclick="go('admin')">Admin</button>
+    </nav>
+    <div class="profile-wrap hidden" id="profileWrap">
+      <button class="avatar" id="avatarBtn" aria-label="Profile menu" aria-expanded="false" aria-controls="profileMenu" onclick="toggleProfile()">R</button>
+      <div class="profile-menu hidden" id="profileMenu">
+        <div class="profile-name"><b id="profileName">Passenger</b><small id="profileEmail"></small></div>
+        <button onclick="logout()">↪ &nbsp; Logout</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <!-- Login is the first screen -->
+  <section id="login" class="page active">
+    <div class="auth-card">
+      <div class="auth-mark" aria-hidden="true">🚌</div>
+      <h1>Welcome to RidePass</h1>
+      <p class="sub">Sign in to manage your public bus pass.</p>
+      <form id="loginForm">
+        <div class="field"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" placeholder="Enter your email" autocomplete="username" required></div>
+        <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required></div>
+        <button class="btn full" type="submit">Login</button>
+      </form>
+      <div class="auth-links"><button class="text-link" onclick="go('forgot')">Forgot password?</button><button class="text-link" onclick="go('register')">Create account</button></div>
+      <p class="center tiny" style="margin-top:22px"><button class="text-link" onclick="go('adminLogin')">Admin login</button></p>
+      <div class="notice">Prototype demo login: passenger@example.com / pass123<br>Demo admin: admin@ridepass.com / admin123</div>
+    </div>
+  </section>
+
+  <section id="register" class="page">
+    <div class="auth-card">
+      <div class="auth-mark" aria-hidden="true">👤</div><h1>Create account</h1><p class="sub">Register to apply for a public bus pass.</p>
+      <form id="registerForm">
+        <div class="field"><label for="regName">Full name</label><input id="regName" autocomplete="name" required placeholder="Your full name"></div>
+        <div class="field"><label for="regEmail">Email address</label><input id="regEmail" autocomplete="email" type="email" required placeholder="you@example.com"></div>
+        <div class="field"><label for="regPhone">Phone number</label><input id="regPhone" autocomplete="tel" type="tel" required placeholder="Phone number"></div>
+        <div class="field"><label for="regPassword">Password</label><input id="regPassword" autocomplete="new-password" type="password" minlength="6" required placeholder="At least 6 characters"></div>
+        <button class="btn full">Create account</button>
+      </form>
+      <p class="center tiny" style="margin-top:18px">Already registered? <button class="text-link" onclick="go('login')">Login</button></p>
+    </div>
+  </section>
+
+  <section id="forgot" class="page">
+    <div class="auth-card">
+      <div class="auth-mark" aria-hidden="true">🔐</div><h1>Forgot password?</h1><p class="sub">Enter your registered email address to reset your password.</p>
+      <form id="forgotForm"><div class="field"><label for="forgotEmail">Email address</label><input id="forgotEmail" autocomplete="email" type="email" required placeholder="Enter registered email"></div><button class="btn full">Continue</button></form>
+      <p class="center tiny" style="margin-top:18px"><button class="text-link" onclick="go('login')">Back to login</button></p>
+      <div class="notice">This prototype cannot send real reset emails. Supabase password reset will be connected in the cloud setup.</div>
+    </div>
+  </section>
+
+  <section id="adminLogin" class="page">
+    <div class="auth-card"><div class="auth-mark" aria-hidden="true">🛡️</div><h1>Admin login</h1><p class="sub">Sign in to manage bus pass applications.</p>
+      <form id="adminLoginForm"><div class="field"><label for="adminEmail">Email</label><input id="adminEmail" autocomplete="username" type="email" required></div><div class="field"><label for="adminPassword">Password</label><input id="adminPassword" autocomplete="current-password" type="password" required></div><button class="btn full">Login as admin</button></form>
+      <p class="center tiny" style="margin-top:18px"><button class="text-link" onclick="go('login')">Back to passenger login</button></p>
+      <div class="notice">Prototype admin login: admin@ridepass.com / admin123</div>
+    </div>
+  </section>
+
+  <section id="dashboard" class="page">
+    <div class="hero"><div><h1 id="welcomeText">Welcome!</h1><p>Your public bus pass services, all in one place.</p></div><div class="hero-icon" aria-hidden="true">🚌</div></div>
+    <div class="grid">
+      <button class="tile" onclick="go('apply')"><span class="tile-icon" aria-hidden="true">🎫</span><b>Apply for Bus Pass</b><small>Fill in your details and submit a new application.</small></button>
+      <button class="tile" onclick="go('applications')"><span class="tile-icon" aria-hidden="true">📄</span><b>My Applications</b><small>View all your submitted applications.</small></button>
+      <button class="tile" onclick="go('digital')"><span class="tile-icon" aria-hidden="true">🪪</span><b>Digital Bus Pass</b><small>View your approved digital bus pass.</small></button>
+      <button class="tile" onclick="go('status')"><span class="tile-icon" aria-hidden="true">📋</span><b>Application Status</b><small>Track pending, approved or rejected status.</small></button>
+    </div>
+    <div class="panel"><h2>Quick information</h2><p class="muted">Submit an application, then check its status here. Your digital pass becomes available after admin approval.</p></div>
+  </section>
+
+  <section id="apply" class="page">
+    <div class="panel"><h1>Apply for a Public Bus Pass</h1><p class="muted">Enter the passenger and travel details below.</p>
+      <form id="applyForm" class="form-grid">
+        <div class="field"><label for="passName">Passenger name</label><input id="passName" required></div>
+        <div class="field"><label for="passAge">Age</label><input id="passAge" type="number" min="1" max="120" required></div>
+        <div class="field"><label for="passPhone">Phone number</label><input id="passPhone" type="tel" required></div>
+        <div class="field"><label for="passType">Pass type</label><select id="passType" required><option value="">Select pass type</option><option>Monthly</option><option>Quarterly</option><option>Annual</option></select></div>
+        <div class="field"><label for="from">Starting location</label><input id="from" required placeholder="e.g. Chennai Central"></div>
+        <div class="field"><label for="to">Destination</label><input id="to" required placeholder="e.g. Tambaram"></div>
+        <div class="field wide"><label for="address">Address</label><input id="address" required placeholder="Residential address"></div>
+        <div class="wide"><button class="btn" type="submit">Submit application</button> <button class="btn light" type="button" onclick="go('dashboard')">Cancel</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="applications" class="page">
+    <div class="panel"><div class="panel-head"><div><h1>My Applications</h1><p class="muted">Applications submitted using your account.</p></div><button class="btn" onclick="go('apply')">+ New application</button></div><div id="myApplications"></div></div>
+  </section>
+
+  <section id="digital" class="page">
+    <div class="panel"><h1>Digital Bus Pass</h1><p class="muted">Your approved bus pass will be displayed here.</p><div id="digitalPass"></div></div>
+  </section>
+
+  <section id="status" class="page">
+    <div class="panel"><h1>Application Status</h1><p class="muted">Track the latest updates to your applications.</p><div id="statusList"></div></div>
+  </section>
+
+  <section id="admin" class="page">
+    <div class="panel"><div class="panel-head"><div><h1>Admin Dashboard</h1><p class="muted">Review and manage passenger applications.</p></div><span class="status Approved">Administrator</span></div>
+      <div class="stats"><div class="stat"><small>Total applications</small><strong id="totalCount">0</strong></div><div class="stat"><small>Pending</small><strong id="pendingCount">0</strong></div><div class="stat"><small>Approved</small><strong id="approvedCount">0</strong></div><div class="stat"><small>Rejected</small><strong id="rejectedCount">0</strong></div></div>
+      <h2>Passenger applications</h2><div class="table-wrap" tabindex="0" role="region" aria-label="Passenger applications table"><table><caption class="sr-only">Passenger applications</caption><thead><tr><th scope="col">Passenger</th><th scope="col">Email</th><th scope="col">Route</th><th scope="col">Pass type</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody id="adminRows"></tbody></table></div>
+    </div>
+  </section>
+</main>
+<p id="live" class="sr-only" role="status"></p>
+<footer>RidePass · Public Bus Pass Management System</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const read = key => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
+const write = (key,value) => localStorage.setItem(key,JSON.stringify(value));
+let currentUser = null;
+let isAdmin = false;
+
+function escapeHTML(value){return String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function go(page){
+  if(!["login","register","forgot","adminLogin"].includes(page) && !currentUser){page="login";}
+  if(page==="admin" && !isAdmin){page="adminLogin";}
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  $(page).classList.add("active");
+  document.querySelectorAll(".nav button").forEach(b=>{const on=b.dataset.page===page;b.classList.toggle("active",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");});
+  closeProfile();
+  if(page==="dashboard") updateDashboard();
+  if(page==="applications") renderApplications();
+  if(page==="digital") renderDigitalPass();
+  if(page==="status") renderStatus();
+  if(page==="admin") renderAdmin();
+  const h=$(page).querySelector("h1");
+  if(h){document.title=h.textContent+" | RidePass";if(started){h.tabIndex=-1;h.focus();}}
+}
+let started=false;
+function toggleProfile(){const open=!$("profileMenu").classList.toggle("hidden");$("avatarBtn").setAttribute("aria-expanded",open);}
+function closeProfile(){$("profileMenu").classList.add("hidden");$("avatarBtn").setAttribute("aria-expanded","false");}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("profileMenu").classList.contains("hidden")){closeProfile();$("avatarBtn").focus();}});
+document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap"))closeProfile();});
+function setSignedIn(user,admin=false){
+  currentUser=user;isAdmin=admin;
+  $("nav").classList.remove("hidden");
+  $("profileWrap").classList.remove("hidden");
+  $("adminNav").classList.toggle("hidden",!admin);
+  const displayName=admin?"Administrator":user.name;
+  $("profileName").textContent=displayName;
+  $("profileEmail").textContent=user.email;
+  $("avatarBtn").textContent=(displayName.trim()[0]||"U").toUpperCase();
+  $("welcomeText").textContent="Welcome, "+displayName+"!";
+  $("passName").value=admin?"":user.name;
+  $("passPhone").value=admin?"":(user.phone||"");
+  go(admin?"admin":"dashboard");
+}
+function logout(){
+  currentUser=null;isAdmin=false;
+  $("nav").classList.add("hidden");
+  $("profileWrap").classList.add("hidden");
+  $("profileMenu").classList.add("hidden");
+  $("loginForm").reset();
+  go("login");
+}
+function getApplications(){return read("ridepassApplications");}
+function saveApplications(items){write("ridepassApplications",items);}
+
+$("registerForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const users=read("ridepassUsers"),email=$("regEmail").value.trim().toLowerCase();
+  if(email==="passenger@example.com"||users.some(u=>u.email===email)){alert("An account with this email already exists.");return;}
+  users.push({name:$("regName").value.trim(),email,phone:$("regPhone").value.trim(),password:$("regPassword").value});
+  write("ridepassUsers",users);e.target.reset();alert("Account created. Please log in.");go("login");
+});
+$("loginForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const email=$("loginEmail").value.trim().toLowerCase(),password=$("loginPassword").value;
+  const demo={name:"Demo Passenger",email:"passenger@example.com",phone:"9000000000",password:"pass123"};
+  const user=[...read("ridepassUsers"),demo].find(u=>u.email===email&&u.password===password);
+  if(!user){alert("Email or password is incorrect.");return;}
+  setSignedIn(user,false);
+});
+$("adminLoginForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  if($("adminEmail").value.trim().toLowerCase()==="admin@ridepass.com" && $("adminPassword").value==="admin123"){
+    setSignedIn({name:"Administrator",email:"admin@ridepass.com"},true);
+  }else alert("Invalid admin email or password.");
+});
+$("forgotForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const email=$("forgotEmail").value.trim().toLowerCase();
+  const user=read("ridepassUsers").find(u=>u.email===email);
+  if(user){alert("This prototype cannot send reset emails yet. Password reset will be enabled with Supabase.");}
+  else alert("No registered account was found for that email.");
+});
+$("applyForm").addEventListener("submit",e=>{
+  e.preventDefault();if(!currentUser||isAdmin)return;
+  const apps=getApplications();
+  apps.push({id:"RP"+Date.now().toString().slice(-9),email:currentUser.email,name:$("passName").value.trim(),age:$("passAge").value,phone:$("passPhone").value.trim(),from:$("from").value.trim(),to:$("to").value.trim(),type:$("passType").value,address:$("address").value.trim(),status:"Pending",created:new Date().toLocaleDateString()});
+  saveApplications(apps);e.target.reset();alert("Your application has been submitted.");go("applications");
+});
+function mine(){return getApplications().filter(a=>a.email===currentUser?.email);}
+function renderApplications(){
+  const apps=mine();$("myApplications").innerHTML=apps.length?apps.map(a=>`<div class="panel"><div class="panel-head"><b>${escapeHTML(a.id)}</b><span class="status ${a.status}">${a.status}</span></div><p class="muted">${escapeHTML(a.from)} → ${escapeHTML(a.to)} · ${escapeHTML(a.type)} · ${escapeHTML(a.created)}</p></div>`).join(""):'<div class="empty">You have not submitted any applications yet.</div>';
+}
+function renderStatus(){
+  const apps=mine();$("statusList").innerHTML=apps.length?apps.map(a=>`<div class="panel"><div class="panel-head"><b>${escapeHTML(a.id)}</b><span class="status ${a.status}">${a.status}</span></div><p>${escapeHTML(a.from)} → ${escapeHTML(a.to)}</p><small class="muted">Pass type: ${escapeHTML(a.type)}</small></div>`).join(""):'<div class="empty">No application status to display yet.</div>';
+}
+function renderDigitalPass(){
+  const approved=mine().filter(a=>a.status==="Approved");
+  $("digitalPass").innerHTML=approved.length?approved.map(a=>`<div class="pass-card"><div class="pass-top"><h2><span aria-hidden="true">🚌</span> RidePass Digital Pass</h2><span class="status Approved">APPROVED</span></div><p class="pass-id">Pass ID: ${escapeHTML(a.id)}</p><div class="pass-details"><div><small>Passenger</small><b>${escapeHTML(a.name)}</b></div><div><small>Pass type</small><b>${escapeHTML(a.type)}</b></div><div><small>From</small><b>${escapeHTML(a.from)}</b></div><div><small>To</small><b>${escapeHTML(a.to)}</b></div><div><small>Phone</small><b>${escapeHTML(a.phone)}</b></div><div><small>Application ID</small><b>${escapeHTML(a.id)}</b></div></div></div>`).join(""):'<div class="empty">Your digital pass will appear here after your application is approved.</div>';
+}
+function updateDashboard(){}
+function renderAdmin(){
+  if(!isAdmin){go("adminLogin");return;}
+  const apps=getApplications();
+  $("totalCount").textContent=apps.length;
+  $("pendingCount").textContent=apps.filter(a=>a.status==="Pending").length;
+  $("approvedCount").textContent=apps.filter(a=>a.status==="Approved").length;
+  $("rejectedCount").textContent=apps.filter(a=>a.status==="Rejected").length;
+  $("adminRows").innerHTML=apps.length?apps.map(a=>`<tr><td>${escapeHTML(a.name)}</td><td>${escapeHTML(a.email)}</td><td>${escapeHTML(a.from)} → ${escapeHTML(a.to)}</td><td>${escapeHTML(a.type)}</td><td><span class="status ${a.status}">${a.status}</span></td><td>${a.status==="Pending"?`<button class="btn green" aria-label="Approve ${escapeHTML(a.name)}, ${a.id}" onclick="setStatus('${a.id}','Approved')">Approve</button><button class="btn red" aria-label="Reject ${escapeHTML(a.name)}, ${a.id}" onclick="setStatus('${a.id}','Rejected')">Reject</button>`:"—"}</td></tr>`).join(""):'<tr><td colspan="6" class="center">No applications received yet.</td></tr>';
+}
+function setStatus(id,status){
+  if(!isAdmin)return;
+  const apps=getApplications(),item=apps.find(a=>a.id===id);
+  if(item){item.status=status;saveApplications(apps);renderAdmin();$("live").textContent="Application "+id+" "+status;const h=$("admin").querySelector("h1");h.tabIndex=-1;h.focus();}
+}
+$("nav").classList.add("hidden");
+$("profileWrap").classList.add("hidden");
+go("login");
+started=true;
+</script>
+</body>
+</html>
